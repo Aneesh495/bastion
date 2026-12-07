@@ -191,7 +191,7 @@ class DuckDBCLIEngine(DatabaseEngine):
     def execute(self, sql: str, params: Optional[Tuple[Any, ...]] = None) -> QueryResult:
         start_time = time.perf_counter()
         # Ensure json output for reliable typed parsing
-        cmd = [self.binary, "-dark-mode", "-json", self.db_path]
+        cmd = [self.binary, "-json", self.db_path]
         proc = subprocess.Popen(
             cmd,
             stdin=subprocess.PIPE,
@@ -232,7 +232,7 @@ class DuckDBCLIEngine(DatabaseEngine):
         )
 
     def execute_script(self, sql_script: str) -> None:
-        cmd = [self.binary, "-dark-mode", self.db_path]
+        cmd = [self.binary, self.db_path]
         proc = subprocess.Popen(
             cmd,
             stdin=subprocess.PIPE,
