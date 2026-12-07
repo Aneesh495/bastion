@@ -99,6 +99,11 @@ class SQLiteEngine(DatabaseEngine):
         cur = self.conn.cursor()
         cur.execute("PRAGMA foreign_keys = ON;")
         cur.execute("PRAGMA journal_mode = WAL;")
+        # PRAGMA journal_mode returns a row. Close the cursor so no statement is
+        # left active: SQLite refuses to override built-in functions such as
+        # sqrt/exp/ln (present when compiled with math functions) while a
+        # statement is pending, which made every CLI command crash on startup.
+        cur.close()
 
         # Cryptographic hashes
         self.conn.create_function("sha256", 1, lambda s: hashlib.sha256(str(s).encode("utf-8")).hexdigest() if s is not None else None)
