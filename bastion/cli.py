@@ -32,6 +32,24 @@ def find_sql_files(directory: Path) -> List[Path]:
 
 def cmd_migrate(engine: DatabaseEngine, args: argparse.Namespace) -> int:
     """Executes all schema migration DDL scripts, functions, graph kernels, and rules."""
+    if not getattr(engine, "supports_duckdb_dialect", False):
+        # Fail fast before applying any module. The schema and kernel files
+        # use the DuckDB/PostgreSQL dialect, so applying them to SQLite
+        # would stop partway through with a cryptic syntax error and leave
+        # a partial schema behind. Do not fall back silently: DuckDB is
+        # required. This check deliberately stays here, not in
+        # create_engine, so engine-independent commands such as
+        # verify-syntax still work when DuckDB is unavailable.
+        print(
+            "[!] Bastion SQL kernels require DuckDB. SQLite cannot run the "
+            "DuckDB/PostgreSQL dialect used by the schema and kernel modules "
+            "(for example PERCENTILE_CONT, DATE_TRUNC, STDDEV_SAMP, and "
+            "EXTRACT(EPOCH ...)). Install the duckdb CLI and run with "
+            "--engine duckdb (or --engine auto with duckdb available). "
+            "No schema was applied.",
+            file=sys.stderr,
+        )
+        return 1
     root = get_project_root()
     subdirs = [
         "sql/schema",
@@ -101,7 +119,12 @@ def _ensure_initialized(engine: DatabaseEngine, with_seeds: bool = True) -> None
 
     dummy_args = argparse.Namespace(verbose=False)
     if not has_schema:
-        cmd_migrate(engine, dummy_args)
+        if cmd_migrate(engine, dummy_args) != 0:
+            raise RuntimeError(
+                "Bastion SQL kernels require DuckDB; the SQLite fallback "
+                "cannot run the schema. Install the duckdb CLI and use "
+                "--engine duckdb. No schema was applied."
+            )
     if with_seeds and not has_data:
         root = get_project_root()
         seeds_dir = root / "sql" / "seeds"
@@ -340,6 +363,9 @@ def main() -> None:
     except KeyboardInterrupt:
         print("\n[!] Execution interrupted by user.")
         sys.exit(130)
+    except RuntimeError as exc:
+        print(f"[!] {exc}", file=sys.stderr)
+        sys.exit(1)
     finally:
         engine.close()
 

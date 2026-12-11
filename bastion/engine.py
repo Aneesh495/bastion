@@ -67,7 +67,15 @@ class QueryResult:
 
 
 class DatabaseEngine:
-    """Base relational engine interface."""
+    """Base relational engine interface.
+
+    ``supports_duckdb_dialect`` records whether the engine can execute the
+    DuckDB/PostgreSQL dialect used by the schema and kernel SQL modules
+    (for example PERCENTILE_CONT, DATE_TRUNC, and STDDEV_SAMP). SQLite
+    cannot run those modules, so it reports False.
+    """
+
+    supports_duckdb_dialect: bool = False
 
     def execute(self, sql: str, params: Optional[Tuple[Any, ...]] = None) -> QueryResult:
         raise NotImplementedError
@@ -87,6 +95,11 @@ class DatabaseEngine:
 
 class SQLiteEngine(DatabaseEngine):
     """In-memory or persistent SQLite engine with analytical extensions."""
+
+    # The schema and kernel SQL modules use the DuckDB/PostgreSQL dialect,
+    # which SQLite cannot execute. Callers must fail fast instead of
+    # applying a partial schema; see cmd_migrate in cli.py.
+    supports_duckdb_dialect = False
 
     def __init__(self, db_path: str = ":memory:"):
         self.db_path = db_path
@@ -174,6 +187,8 @@ class SQLiteEngine(DatabaseEngine):
 
 class DuckDBCLIEngine(DatabaseEngine):
     """High-performance DuckDB execution engine utilizing DuckDB binary."""
+
+    supports_duckdb_dialect = True
 
     def __init__(self, db_path: str = ":memory:"):
         self.is_temp = False
