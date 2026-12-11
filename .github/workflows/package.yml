@@ -1,0 +1,28 @@
+name: Verify installed Bastion wheel
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  wheel:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install wheel outside the checkout and find its verification suites
+        run: |
+          work=$(mktemp -d)
+          python -m pip wheel --no-deps --wheel-dir "$work" .
+          python -m pip install --no-deps --no-index --target "$work/install" "$work"/*.whl
+          cd "$work"
+          PYTHONPATH="$work/install" python -m bastion.cli --help
+          PYTHONPATH="$work/install" python - <<'PY'
+          from bastion.cli import find_sql_files, get_project_root
+          actual = {p.name for p in find_sql_files(get_project_root() / "tests")}
+          required = {"analytics_tests.sql", "graph_tests.sql", "integration_tests.sql", "unit_tests.sql"}
+          assert required <= actual, f"Installed wheel is missing verification suites: {required - actual}"
+          PY
