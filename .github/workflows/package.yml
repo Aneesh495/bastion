@@ -26,3 +26,12 @@ jobs:
           required = {"analytics_tests.sql", "graph_tests.sql", "integration_tests.sql", "unit_tests.sql"}
           assert required <= actual, f"Installed wheel is missing verification suites: {required - actual}"
           PY
+          PYTHONPATH="$work/install" python -m bastion.cli --engine sqlite verify-syntax
+          : > "$work/install/tests/empty_fixture.sql"
+          if PYTHONPATH="$work/install" python -m bastion.cli --engine sqlite verify-syntax >"$work/check.log" 2>&1; then
+            cat "$work/check.log"
+            echo "Expected empty SQL file to make the check fail" >&2
+            exit 1
+          fi
+          grep -F 'empty file tests/empty_fixture.sql' "$work/check.log"
+          grep -F '(1 error)' "$work/check.log"
