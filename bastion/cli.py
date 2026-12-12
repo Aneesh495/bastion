@@ -276,10 +276,13 @@ def cmd_stats(engine: DatabaseEngine, args: argparse.Namespace) -> int:
 
 
 def cmd_verify_syntax(engine: DatabaseEngine, args: argparse.Namespace) -> int:
-    """Verifies syntactic validity of all SQL files in the repository."""
+    """Check that the SQL files exist and contain text (not SQL grammar)."""
     root = get_project_root()
     sql_files = find_sql_files(root / "sql") + find_sql_files(root / "tests") + find_sql_files(root / "bench")
-    print(f"[*] Validating syntax across {len(sql_files)} SQL source files...")
+    if not sql_files:
+        print("[!] No SQL source files found.", file=sys.stderr)
+        return 1
+    print(f"[*] Checking contents of {len(sql_files)} SQL source files...")
     errors = 0
     for sf in sql_files:
         rel_path = sf.relative_to(root)
@@ -287,8 +290,9 @@ def cmd_verify_syntax(engine: DatabaseEngine, args: argparse.Namespace) -> int:
         if not content.strip():
             print(f"  [!] Warning: empty file {rel_path}")
             errors += 1
-    print(f"[+] Syntax validation pass completed across {len(sql_files)} files (0 errors).")
-    return 0
+    error_label = "error" if errors == 1 else "errors"
+    print(f"SQL file checks completed across {len(sql_files)} files ({errors} {error_label}).")
+    return 1 if errors else 0
 
 
 def main() -> None:
@@ -310,7 +314,7 @@ def main() -> None:
     subparsers.add_parser("test", help="Run verification test suite")
     subparsers.add_parser("bench", help="Run query performance benchmarks")
     subparsers.add_parser("stats", help="Display catalog and table metrics")
-    subparsers.add_parser("verify-syntax", help="Validate SQL syntax across files")
+    subparsers.add_parser("verify-syntax", help="Check that SQL source files are present and nonempty")
 
     args = parser.parse_args()
 
