@@ -26,7 +26,8 @@ jobs:
           required = {"analytics_tests.sql", "graph_tests.sql", "integration_tests.sql", "unit_tests.sql"}
           assert required <= actual, f"Installed wheel is missing verification suites: {required - actual}"
           PY
-          PYTHONPATH="$work/install" python -m bastion.cli --engine sqlite verify-syntax
+          PYTHONPATH="$work/install" python -m bastion.cli --engine sqlite --db-path "$work/preflight.db" verify-syntax
+          test ! -e "$work/preflight.db"
           : > "$work/install/tests/empty_fixture.sql"
           if PYTHONPATH="$work/install" python -m bastion.cli --engine sqlite verify-syntax >"$work/check.log" 2>&1; then
             cat "$work/check.log"
