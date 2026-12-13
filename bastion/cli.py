@@ -275,7 +275,7 @@ def cmd_stats(engine: DatabaseEngine, args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_verify_syntax(engine: DatabaseEngine, args: argparse.Namespace) -> int:
+def cmd_verify_syntax() -> int:
     """Check that the SQL files exist and contain text (not SQL grammar)."""
     root = get_project_root()
     sql_files = find_sql_files(root / "sql") + find_sql_files(root / "tests") + find_sql_files(root / "bench")
@@ -323,6 +323,9 @@ def main() -> None:
         parser.print_help()
         sys.exit(0)
 
+    if args.command == "verify-syntax":
+        sys.exit(cmd_verify_syntax())
+
     engine = create_engine(engine_type=args.engine, db_path=args.db_path)
 
     commands = {
@@ -334,7 +337,6 @@ def main() -> None:
         "test": cmd_test,
         "bench": cmd_bench,
         "stats": cmd_stats,
-        "verify-syntax": cmd_verify_syntax,
     }
 
     try:
