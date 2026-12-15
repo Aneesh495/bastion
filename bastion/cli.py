@@ -185,10 +185,12 @@ def cmd_audit(engine: DatabaseEngine, args: argparse.Namespace) -> int:
 
 def cmd_test(engine: DatabaseEngine, args: argparse.Namespace) -> int:
     """Executes full relational test harness across unit, graph, analytics, and integration suites."""
-    _ensure_initialized(engine, with_seeds=True)
     root = get_project_root()
-    test_dir = root / "tests"
-    test_files = find_sql_files(test_dir)
+    test_files = find_sql_files(root / "tests")
+    if not test_files:
+        print("[!] No SQL verification suites found in tests/.", file=sys.stderr)
+        return 1
+    _ensure_initialized(engine, with_seeds=True)
 
     print(TerminalVisualizer.render_banner())
     print(f"[*] Executing {len(test_files)} SQL verification test suites...\n")
@@ -201,6 +203,10 @@ def cmd_test(engine: DatabaseEngine, args: argparse.Namespace) -> int:
         try:
             sql = open(test_file, "r", encoding="utf-8").read()
             queries = [q.strip() for q in sql.split(";") if q.strip()]
+            if not queries:
+                print(f"  [-] ERROR: {rel_path} (no SQL statements)", file=sys.stderr)
+                failed += 1
+                continue
             suite_failed = False
             suite_cases = 0
 
