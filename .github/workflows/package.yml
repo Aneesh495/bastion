@@ -15,6 +15,7 @@ jobs:
           python-version: '3.12'
       - name: Install wheel outside the checkout and find its verification suites
         run: |
+          repo=$PWD
           work=$(mktemp -d)
           python -m pip wheel --no-deps --wheel-dir "$work" .
           python -m pip install --no-deps --no-index --target "$work/install" "$work"/*.whl
@@ -28,6 +29,7 @@ jobs:
           PY
           PYTHONPATH="$work/install" python -m bastion.cli --engine sqlite --db-path "$work/preflight.db" verify-syntax
           test ! -e "$work/preflight.db"
+          PYTHONPATH="$work/install" python "$repo/tests/test_cli_suite_discovery.py"
           : > "$work/install/tests/empty_fixture.sql"
           if PYTHONPATH="$work/install" python -m bastion.cli --engine sqlite verify-syntax >"$work/check.log" 2>&1; then
             cat "$work/check.log"
