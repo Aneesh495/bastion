@@ -27,6 +27,7 @@ class SuiteDiscovery(unittest.TestCase):
             for sql, expected, message in [
                 (None, 1, "No SQL verification suites found"),
                 (" ; \n", 1, "no SQL statements"),
+                ("SELECT 'PASS' WHERE 0;", 1, "no assertion rows"),
                 ("SELECT 'PASS';", 0, "1 test suites passed, 0 failed"),
             ]:
                 with self.subTest(sql=sql):
