@@ -221,6 +221,9 @@ def cmd_test(engine: DatabaseEngine, args: argparse.Namespace) -> int:
                 if suite_failed:
                     break
 
+            if not suite_failed and suite_cases == 0:
+                print(f"  [-] ERROR: {rel_path} (no assertion rows)", file=sys.stderr)
+                suite_failed = True
             elapsed = (time.perf_counter() - start) * 1000.0
             if suite_failed:
                 failed += 1
