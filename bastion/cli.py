@@ -7,6 +7,7 @@ rule scanning, graph traversal, audit ledger verification, benchmarking, and tes
 from __future__ import annotations
 
 import argparse
+import sqlite3
 import os
 import sys
 import time
@@ -335,7 +336,13 @@ def main() -> None:
     if args.command == "verify-syntax":
         sys.exit(cmd_verify_syntax())
 
-    engine = create_engine(engine_type=args.engine, db_path=args.db_path)
+    try:
+        engine = create_engine(engine_type=args.engine, db_path=args.db_path)
+    except (sqlite3.Error, OSError, RuntimeError) as exc:
+        # A missing parent directory, a directory, or a file that is not a
+        # database used to surface as a traceback from the engine constructor.
+        print(f"bastion: cannot open database {args.db_path}: {exc}", file=sys.stderr)
+        sys.exit(1)
 
     commands = {
         "migrate": cmd_migrate,
