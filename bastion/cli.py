@@ -296,7 +296,12 @@ def cmd_verify_syntax() -> int:
     errors = 0
     for sf in sql_files:
         rel_path = sf.relative_to(root)
-        content = open(sf, "r", encoding="utf-8").read()
+        try:
+            content = sf.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            print(f"  [!] cannot read SQL file {rel_path}: {exc}", file=sys.stderr)
+            errors += 1
+            continue
         if not content.strip():
             print(f"  [!] Warning: empty file {rel_path}")
             errors += 1

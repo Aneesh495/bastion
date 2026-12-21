@@ -43,6 +43,29 @@ class SuiteDiscovery(unittest.TestCase):
                     self.assertEqual(result.returncode, expected, output)
                     self.assertIn(message, output)
 
+    def test_sql_source_read_error_is_reported_without_traceback(self):
+        import bastion.cli
+        source = Path(bastion.cli.__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(source, root / "bastion")
+            (root / "sql").mkdir()
+            (root / "sql" / "invalid.sql").write_bytes(bytes([255]))
+            (root / "sql" / "empty.sql").write_text("", encoding="utf-8")
+            db = root / "must-not-be-created.sqlite"
+            command = [sys.executable, "-m", "bastion.cli", "--engine", "sqlite",
+                       "--db-path", str(db), "verify-syntax"]
+            env = {**os.environ, "PYTHONPATH": str(root)}
+            result = subprocess.run(command, cwd=root, env=env, text=True,
+                                    capture_output=True, check=False)
+            output = result.stdout + result.stderr
+            self.assertEqual(result.returncode, 1, output)
+            self.assertIn("cannot read SQL file sql/invalid.sql", result.stderr)
+            self.assertIn("empty file sql/empty.sql", output)
+            self.assertIn("(2 errors)", output)
+            self.assertNotIn("Traceback", output)
+            self.assertFalse(db.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
