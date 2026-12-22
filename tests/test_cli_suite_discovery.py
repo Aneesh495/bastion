@@ -29,6 +29,12 @@ class SuiteDiscovery(unittest.TestCase):
                 (" ; \n", 1, "no SQL statements"),
                 ("SELECT 'PASS' WHERE 0;", 1, "no assertion rows"),
                 ("SELECT 'PASS';", 0, "1 test suites passed, 0 failed"),
+                ("SELECT 'SKIPPED' AS status;", 1, "invalid assertion status"),
+                ("SELECT NULL AS status;", 1, "invalid assertion status"),
+                ("SELECT 1 AS value;", 1, "invalid assertion status"),
+                ("SELECT 'PASS' AS status WHERE 0; SELECT 'PASS';", 1, "no assertion rows"),
+                ("SELECT 'PASS' AS status, 'FAIL' AS expected;", 0, "1 test suites passed, 0 failed"),
+                ("SELECT 'FAIL' AS status, 'PASS' AS expected;", 1, "invalid assertion status"),
             ]:
                 with self.subTest(sql=sql):
                     if sql is not None:
