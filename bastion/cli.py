@@ -213,11 +213,22 @@ def cmd_test(engine: DatabaseEngine, args: argparse.Namespace) -> int:
 
             for q in queries:
                 res = engine.execute(q)
+                if not res.rows:
+                    suite_failed = True
+                    print(f"  [-] ERROR: {rel_path} (no assertion rows)", file=sys.stderr)
+                    break
                 suite_cases += res.row_count
+                status_columns = [i for i, col in enumerate(res.columns)
+                                  if col.lower() == "status"]
+                # Legacy one-column suites may return a literal PASS. Other
+                # columns (such as expected or actual) are diagnostic values.
+                if not status_columns and len(res.columns) == 1:
+                    status_columns = [0]
                 for row in res.rows:
-                    if any(str(val).upper() in ("FAIL", "FAILED", "ERROR") for val in row):
+                    if (len(status_columns) != 1
+                            or str(row[status_columns[0]]).upper() != "PASS"):
                         suite_failed = True
-                        print(f"  [-] Failure in {rel_path}:\n{res.format_table()}")
+                        print(f"  [-] Failure in {rel_path} (invalid assertion status):\n{res.format_table()}")
                         break
                 if suite_failed:
                     break
