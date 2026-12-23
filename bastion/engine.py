@@ -155,7 +155,8 @@ class SQLiteEngine(DatabaseEngine):
         else:
             columns = []
             rows = []
-            self.conn.commit()
+        # Statements with RETURNING produce rows but can still mutate the database.
+        self.conn.commit()
 
         elapsed = (time.perf_counter() - start_time) * 1000.0
         return QueryResult(
