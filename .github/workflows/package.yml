@@ -30,6 +30,7 @@ jobs:
           PYTHONPATH="$work/install" python -m bastion.cli --engine sqlite --db-path "$work/preflight.db" verify-syntax
           test ! -e "$work/preflight.db"
           PYTHONPATH="$work/install" python "$repo/tests/test_cli_suite_discovery.py"
+          PYTHONPATH="$work/install" python "$repo/tests/test_engine_returning.py"
           : > "$work/install/tests/empty_fixture.sql"
           if PYTHONPATH="$work/install" python -m bastion.cli --engine sqlite verify-syntax >"$work/check.log" 2>&1; then
             cat "$work/check.log"
