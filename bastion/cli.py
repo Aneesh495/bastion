@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import sqlite3
+import re
 import os
 import sys
 import time
@@ -184,6 +185,25 @@ def cmd_audit(engine: DatabaseEngine, args: argparse.Namespace) -> int:
     return 0
 
 
+def _sql_test_statements(sql: str) -> List[str]:
+    """Split assertion SQL at complete statements, not quoted semicolons."""
+    statements = []
+    start = 0
+    # The suites use ordinary SQL strings and comments. SQLite's tokenizer
+    # recognizes quoted literals, identifiers, comments and statement endings.
+    comments_only = re.compile(r"(?:\s|;|--[^\n]*(?:\n|$)|/\*.*?\*/)*", re.DOTALL)
+    for index, char in enumerate(sql):
+        if char == ";" and sqlite3.complete_statement(sql[start:index + 1]):
+            statement = sql[start:index + 1]
+            if not comments_only.fullmatch(statement):
+                statements.append(statement)
+            start = index + 1
+    tail = sql[start:]
+    if not comments_only.fullmatch(tail):
+        statements.append(tail)
+    return statements
+
+
 def cmd_test(engine: DatabaseEngine, args: argparse.Namespace) -> int:
     """Executes full relational test harness across unit, graph, analytics, and integration suites."""
     root = get_project_root()
@@ -203,7 +223,7 @@ def cmd_test(engine: DatabaseEngine, args: argparse.Namespace) -> int:
         start = time.perf_counter()
         try:
             sql = open(test_file, "r", encoding="utf-8").read()
-            queries = [q.strip() for q in sql.split(";") if q.strip()]
+            queries = _sql_test_statements(sql)
             if not queries:
                 print(f"  [-] ERROR: {rel_path} (no SQL statements)", file=sys.stderr)
                 failed += 1
